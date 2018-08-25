@@ -1,3 +1,4 @@
+# Welcome to cyborg:
 The cyborg project is an attempt to streamline the development of First Robotics Challenge software. 
 
 The intent is to provide a core framework to control the overall process, along with a set of extendable, customizable, replaceable, plug-in modules that each perform simple well defined functions. In combination, the framework and these modules, along with custom user modules should be able to perform any of the basic to complex functions required by modern competitive robots. 
