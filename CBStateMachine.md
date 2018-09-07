@@ -1,0 +1,9 @@
+The world is be a collection of state machines - or at least it should be. -me
+
+Many complex mechanical operations can be very well modeled and/or controlled by state machines, but often simple looking operations can be controlled better using them rather than not. A state machine in this context is a programmatic model consisting of a collection of states and a collection of transitions connecting them. This is similar in concept to a Deterministic Finite Automata (DFA), but in our case without all of the mathematical rigor. State machines begin in some "start" state and based on input from the robot they may transition to a new state. Every time the state machine updates it evaluates the input from the robot and then possibly if certain conditions are met transitions. I'll give you a very simple example: 
+
+WAITING-----door bell rings---->WALKING_TO_DOOR-----arrived at door---->COLLECT_PACKAGE
+
+In this example the items in ALL_CAPS are the states and the lower case items are transitions. The example above is linear, but state machines do not in any way need to be linear. Often a state may be able to transition to many other states based on different input condition. If we consider the WAITING state the "start" state then the state machine would be initialized with its CurrentState set to WAITING and it would stay in that state until the "door bell rings". Then CurrentState would change to WALKING_TO_DOOR. The state machine would be updated repeatedly with no change as the robot approached the door. Finally, when it "arrived_at_door" the CurrentState would change to COLLECT_PACKAGE.    
+
+to be continued...
