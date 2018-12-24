@@ -259,7 +259,9 @@ The last components are Controllers. This is where the rubber hits the road so t
 ### Putting it all together
 One difference between standard FRC programs and cyborg programs is that when using cyborg you are defining how your robot works, and not filling "periodic" functions with specifics about what it needs to do at any given instant. The philosophy is about defining the robot and then letting it do it's own thing. The last piece of writing your robot code is essentially "building" the robot in code.
 
-To do this you add the components defined above in the cyborgInit() function. A partial example is listed below.
+To do this you add the components defined above in the cyborgInit() function. Yes that's not a typo, the code goes in cyborgInit, because again, you're not telling the robot what to do now, you are defining the robot's structure and behavior. The robot will then simply respond to FMS signals, sensors, and driver/operator input from then on until the end of the match. Notice how the configuration of the the first CBDifferentialDriveController below directly parallels the structure and configuration of the physical drive train. 
+ 
+A partial example is listed below.
 
 ```java
     @Override
@@ -351,7 +353,7 @@ To do this you add the components defined above in the cyborgInit() function. A 
         // main lift controller definition
         this.addRobotController(
                 // hardware configurations are done here.
-                // there are other "soft" configurations done in the mapper
+                // there are other "soft" configurations done in the behavior
                 // that include margins (which trigger slow motion)
                 // and in this case a encoder based top limit
                 new CBLiftController(this, 
