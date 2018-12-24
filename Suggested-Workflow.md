@@ -1,11 +1,11 @@
 # Developing Your 1st Draft in cyborg:
 
-One of the benefits of using a framework like cyborg is that it should help you quickly bang out your first draft - hopefully a very functional first draft. The reason I call it a first draft is that as any season progresses designs change, specs change, goals change and hardware changes, but with a robot in front of you, or simply with a design in front of you, you should be able to get started quickly. I'm going to suggest an approach to putting together a cyborg program that I expect to delve deeper into with a walk through of the CBFRCRobot2019 code. 
+One of the benefits of using a framework like cyborg is that it should help you quickly bang out your first draft - hopefully a very functional first draft. The reason I call it a first draft is that as any season progresses designs change, specs change, goals change and hardware changes, but with a robot in front of you, or simply with a design in front of you, you should be able to get started quickly. And when changes do need to be made, they should be easy to make quickly and safely. Much of the structure of cyborg is imposed specifically to allow for changes to elements of the program with minimal impact on other elements of the program. I'm going to suggest an approach to putting together a cyborg program that I expect to delve deeper into with a walk through of the CBFRCRobot2019 code. 
 
 Of course the first thing you need is rough design of the robot that you will be writing code for. This does not need to be detailed at first, but you should know basically if you're throwing things or if you'll have a lift. You will probably have a drivetrain, but if haven't decided between west coast drive or mecanum - no problem - we'll work that out later. The first thing you'll need to do is decide what you are going to want the robot to do. Things like drive, lift, or shoot. I will use a specific PowerUp robot as an example. That robot had a modified kit chassis, two independent lifts, and a left and right wheeled intake. 
 
 ### Control Data
-Right off the bat we know that we need to provide Control Data that will tell the robot to drive, raise and lower each lift, and move cubes in and out of the intake (as well as rotate the cubes if they don't get picked up squarely). The drive is simple. For starters there is a CBStdDriveControlData class built into the framework. You don't have to use this, but let's. There is also a data class CBLiftControlData that we can use - one for each lift. Finally, if we consider what the intake does, it basically uses the intake wheels to move the cube forward or back and rotate left and right. That sounds an awful lot like a what standard drivetrain does, so we can use that same CBStdDriveControlData class for our intake control data. Now we can define our ControlData class. 
+Right off the bat we know that we need to provide Control Data that will tell the robot to drive, raise and lower each lift, and move cubes in and out of the intake (as well as rotate the cubes if they don't get picked up squarely). The drive is simple. For starters there is a CBStdDriveControlData class built into the framework. You don't have to use this, but let's. There is also a data class CBLiftControlData that we can use - one for each lift. Finally, if we consider what the intake does, it basically uses the intake wheels to move the cube forward or back and rotate left and right. That sounds an awful lot like what a standard drivetrain does, so we can use that same CBStdDriveControlData class for our intake control data. Now we can define our ControlData class. 
 
 ```java
 /**
@@ -14,14 +14,14 @@ Right off the bat we know that we need to provide Control Data that will tell th
  * between the Logic and Hardware Layers. 
  * Define and initialize all of the fields required to
  * pass information to the controllers.
- * 
- * The driveData field is inherited from CBControlData
- * so it only needs to be initialized here. This is done
- * to ease the creation of standard drivetrain behaviors 
- * and controllers that can rely on the existance of 
- * this field. 
  */
 public class ControlData extends CBControlData {
+
+    /**
+     * Initialize the driveData field with standard
+     * drive control data
+     */
+    public CBStdDriveControlData drivetrain = new CBStdDriveControlData();
 
     /**
      * The CBLiftControlData class is pre-defined to provide
@@ -44,12 +44,6 @@ public class ControlData extends CBControlData {
     public CBStdDriveControlData intake = new CBStdDriveControlData();
 
     public ControlData() {
-
-        /**
-         * Initialize the driveData field with a class that inherits 
-         * from CBDriveControlData. 
-         */
-        driveData = new CBStdDriveControlData();
     }
 }
 ```
@@ -57,27 +51,27 @@ public class ControlData extends CBControlData {
 So far we don't know how we're doing these things. We don't know what motor controllers we'll be using or even what kind of drivetrain we're going to have, but we can define the high level controls we need to operate the hardware. I'm just trying to _run through_ this here, there will be many more details in the walk-through. 
 
 ### Request Data
-The next thing we should look at is what information we'll use to control the robot. This is a combination of the sensor data we'll have available and what the intelligence controlling the robot will be providing. This is called our Request Data. I refer to "the intelligence" because it doesn't (shouldn't) matter whether that intelligence is our driver/operators or an Autonomous routine. It could even be some Autonomous routine that runs during Teleop to assist the driver/operators in performing difficult operations like using robot vision to aim at a target when the robot is across the field. In our PowerUp example the commands coming from the intelligence parallel the Control Data commands to the hardware. 
+The next thing we should look at is what information we'll use to decide how to control the robot. This is a combination of the sensor data we'll have available and what the intelligence controlling the robot will be providing. This is called our Request Data. I refer to "the intelligence" because it doesn't (shouldn't) matter whether that intelligence is our driver/operators or an Autonomous routine. It could even be some Autonomous routine that runs during Teleop to assist the driver/operators in performing difficult operations like using robot vision to aim at a target when the robot is across the field. In our PowerUp example the commands coming from the intelligence parallel the Control Data commands to the hardware. 
 
-We can use two instances of the CBStdDriveRequestData class for the drivetrain and intake. Again we're not locked into these but they can make our lives easier. For the lifts, lets simply add some up and down requests. Since the lifts are independent we would have two up fields and two down fields. If you have a lot of buttons (or a button box) you might choose to add some requests for specific heights. These would simply be boolean (true/false) fields in the RequestData class. Also I'm being careful about calling them fields (and not buttons) because they are just data that indicate requests for the robot to do something. They will likely be tied to buttons for Teleop, but Autonomous could use them as well. 
+We can use two instances of the CBStdDriveRequestData class for the drivetrain and intake. Again we're not locked into this but it can make our lives easier. For the lifts, lets simply add some up and down requests. Since the lifts are independent we would have two up fields and two down fields. If you have a lot of buttons (or a button box) you might choose to add some requests for specific heights. These would simply be boolean (true/false) fields (one for each height) in the RequestData class. Also I'm being careful about calling them fields (and not buttons) because they are just data that indicate requests for the robot to do something. They will likely be tied to buttons for Teleop, but Autonomous could use them as well. 
 
 We now need to add our sensor data. This gets a little specific to the physical design, so you may be able to rough some of this out or it may have to wait until later. I will be adding the encoders and limit switches for the robot I'll be implementing, as well as, some extra data values we'll use later.  
 
 ```java
 /**
  * This class holds the data used by the Behaviors to 
- * decide what the robot should do. It is the interface 
- * between the Hardware and Logic Layers. 
+ * decide what the robot should do. It is the inbound
+ * interface between the Hardware and Logic Layers. 
+ *
  * Define and initialize all of the fields required to
  * pass information to the Behaviors.
- * 
- * The driveData field is inherited from CBRequestData
- * so it only needs to be initialized here. This is done
- * to ease the creation of standard drivetrain mappers 
- * and behaviors that can rely on the existance of 
- * this field. 
  */
 public class RequestData extends CBRequestData {
+
+    /**
+     * Drivetrain
+     */
+    public CBStdDriveRequestData drivetrain = new CBStdDriveRequestData();
 
     /**
      * These fields represent requests that would be
@@ -110,13 +104,12 @@ public class RequestData extends CBRequestData {
     public char nearSwitchSide;
 
     public RequestData() {
-        driveData = new CBStdDriveRequestData();
     }
 }
 ```
 
 ### Behaviors
-Behaviors connect the RequestData and ControlData. Many behaviors can be quite simple. For example if the intelligence wants us to lift a lift, maybe we should just do that. We never want to have our robot break itself, just because we ask it to, but these safeties are generally left to the Controllers. Behaviors on the other hand is more about intent. Similarly, if one wants to drive fast, maybe that can simply get passed on to the Control Data. But if your robot is a little top heavy, maybe you want to limit the driving power/speed when the lifts are above a certain height. In this case, a behavior might limit the requested power/speed in passing the information on to the Control Data. These behaviors can get much more complicated as well. In the case of auto aiming at a target, a single Request Data signal might be a boolean aimAtTarget, and the behavior would need to use PID control to adjust the robots position using vision data generated by a co-processor. Another case would be a single button that performed a complex sequence of events controlled by a state machine. All of this can be done and cyborg has tools to make them easier. Initially, you might want to start using "canned" behaviors if they exist like CBStdDriveBehavior (for both the drivetrain and the intake). There is a special type of Behavior for Autonomous. Autonomous Behaviors only run during Autonomous periods of the match and are used to replace the human Intelligence during this time. This will be addressed later. It is important to know that you can have many behaviors running at the same time. This allows you to use several canned behaviors in combination or make your own or mix and match. The key is that a behavior doesn't have to run your entire robot, so that separate functions can be coded and tested separately, which also increases the likely hood of reuse. The sample project I'm using contains three custom Teleop behaviors (two lift behaviors and one operator behavior) I have included one of the lift behaviors here as an example. The Autonomous behavior will be left for and entirely separate discussion.
+Behaviors connect the RequestData and ControlData. Many behaviors can be quite simple. For example if the intelligence wants us to lift a lift, maybe we should just do that. We never want to have our robot break itself, just because we ask it to, but these safeties are generally left to the Controllers. Behaviors on the other hand are more about intent. Similarly, if one wants to drive fast, maybe that can simply get passed on to the Control Data. But if your robot is a little top heavy, maybe you want to limit the driving power/speed when the lifts are above a certain height. In this case, a behavior might limit the requested power/speed when passing the information on to the Control Data class. These behaviors can get much more complicated as well. In the case of auto aiming at a target, a single Request Data signal might be a boolean aimAtTarget, and the behavior would need to use PID control to adjust the robots position using vision data generated by a co-processor. Another case would be a single button that performed a complex sequence of events controlled by a state machine. All of this can be done and cyborg has tools to make them easier. Initially, you might want to start using "canned" behaviors if they exist like CBStdDriveBehavior (for both the drivetrain and the intake). There is a special type of Behavior for Autonomous. Autonomous Behaviors only run during Autonomous periods of the match and are used to replace the human Intelligence during this time. This will be addressed later. It is important to know that you can have many behaviors running at the same time. This allows you to use several canned behaviors in combination, or make your own, or mix and match. The key is that a behavior doesn't have to run your entire robot, so that separate functions can be coded and tested separately, which also increases the likelihood of reuse. The sample project I'm using contains three custom Teleop behaviors (two lift behaviors and one operator behavior) I have included one of the lift behaviors here as an example. The Autonomous behavior will be left for an entirely separate discussion.
 
 ```java
 public class MainLiftBehavior extends CBBehavior {
@@ -153,9 +146,13 @@ public class MainLiftBehavior extends CBBehavior {
 ```
 
 ### Devices
-Next you need to define Devices for each physical or virtual device you will be using. These include Speed Controllers, Joystick Axes, Joystick Buttons, IMU's like the NavX, and even Contour Maps (output from a Grip pipeline). There are Device classes built into cyborg to represent these and they are registered with the system by adding them to cyborg's HardwareAdapter. There will be much more on this later, but for now understand that they are created simply (and only once regardless of how many places they are used). Dashboard Choosers are created as devices as well and then can be read simply like any other sensor. Every device needs to have a DeviceID defined for it which then needs to be initialized by adding the device class to the hardware adapter, which returns the DeviceID for that newly created device. A few examples are listed here. 
+Next you need to define Devices for each physical or virtual device you will be using. These include Speed Controllers, Joystick Axes, Joystick Buttons, IMU's like the NavX, and even Contour Maps (output from a Grip pipeline). There are Device classes built into cyborg to represent many of these and they are registered with the system by adding them to cyborg's HardwareAdapter. There will be much more on this later, but for now understand that they are created simply (and only once regardless of how many places they are used). Dashboard Choosers are created as devices as well and then can be read simply like any other sensor. Every device needs to have a DeviceID defined for it which then needs to be initialized by adding the device class to the hardware adapter. The HardwareAdapter returns the DeviceID for that newly created device. A few examples are listed here. 
 
 ```java
+public class RobotCB extends Cyborg {
+ 
+...
+
     public static CBDeviceID
     //#region Device List...
     pdb, navx,
@@ -192,10 +189,12 @@ Next you need to define Devices for each physical or virtual device you will be 
                 new CBButton(driveStickID, 1)
         );
 
+...
+}
 ```
 
 ### Mappers
-After defining our hardware, you can define your Mappers. Mappers collect data from devices (including driver joystick/button data), convert it to knowledge, and post it to the RequestData. So you can write your own Mappers or use some of the built in Mappers like CBArcadeDriveMapper which will handle moving and shaping the data for you. It is very important to understand that Mappers fall into two categories TeleopMappers and SensorMappers. The difference is that TeleopMappers only run during Teleop periods of a match and that SensorMappers run all the time (even when the robot is disabled). This allows you to separate the Intelligence data from the rest of the data. In this way cyborg can control who/what is in charge of the robot at any given time, the Drivers/Operators or the Autonomous routines. The sample SensorMapper which also displays some diagnostics to the SmartDashboard is listed here. 
+After defining our hardware, you can define your Mappers. Mappers collect data from devices (including driver joystick/button data), convert it to knowledge, and post it to the RequestData. You can write your own Mappers or use some of the built in Mappers like CBArcadeDriveMapper which will handle moving and shaping the data for you. It is very important to understand that Mappers fall into two categories TeleopMappers and SensorMappers. The difference is that TeleopMappers only run during Teleop periods of a match and that SensorMappers run all the time (even when the robot is disabled). This allows you to separate the Intelligence data from the rest of the data. In this way cyborg can control who/what is in charge of the robot at any given time, the Drivers/Operators or the Autonomous routines. The sample SensorMapper which also displays some diagnostics to the SmartDashboard is listed here. 
 
 ```java
 public class SensorMapper extends CBSensorMapper {
@@ -255,7 +254,7 @@ public class SensorMapper extends CBSensorMapper {
 ```
 
 ### Controllers
-The last components are Controllers. This is where the rubber hits the road so to speak. These modules take ControlData and use that information to control Devices like motor controllers, digital outputs, and pneumatics. There are some Controller classes for basic functions like drivetrains and lifts. (At the time of this writing the mecanum and swerve controllers are listed as Experimental.) Again some controllers will be very simple, other more complex. The mecanum implementation is based on a non-symmetric mecanum drive system which is much more complicated than a symmetric system. There are no custom controllers needed for this project, so no example is shown here. 
+The last components are Controllers. This is where the rubber hits the road so to speak. These modules take ControlData and use that information to control Devices like motor controllers, digital outputs, and pneumatics. There are some Controller classes for basic functions like drivetrains and lifts. (At the time of this writing the mecanum and swerve controllers are listed as Experimental.) Again some controllers will be very simple, others more complex. There are no custom controllers needed for this project, so no example is shown here. 
 
 ### Summary
-That may sound like a lot to do and it's not nothing, but much of this is very straight forward so it should not take long or be too difficult. There are several factors that will make this very reasonable. First while there are several steps, each one is "bite-sized". Because there should be (especially as time moves on) many pre-canned routines that are either part of cyborg or other items written by you, it should become quite easy to complete a robot. And best of all, once all of the basic stuff is functional, you should have time to do the really cool stuff that will really set your team apart. 
+That may sound like a lot to do and it's not nothing, but much of this is very straight forward so it should not take long or be too difficult. There are several factors that will make this very reasonable. First while there are several steps, each one is "bite-sized". Because there should be (especially as time moves on) many pre-canned routines that are either part of cyborg or other items written by you, so it should become quite easy to complete a robot. And best of all, once all of the basic stuff is functional, you should have time to do the really cool stuff that will really set your team apart. 
