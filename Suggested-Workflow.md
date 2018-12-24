@@ -256,5 +256,140 @@ public class SensorMapper extends CBSensorMapper {
 ### Controllers
 The last components are Controllers. This is where the rubber hits the road so to speak. These modules take ControlData and use that information to control Devices like motor controllers, digital outputs, and pneumatics. There are some Controller classes for basic functions like drivetrains and lifts. (At the time of this writing the mecanum and swerve controllers are listed as Experimental.) Again some controllers will be very simple, others more complex. There are no custom controllers needed for this project, so no example is shown here. 
 
+### Putting it all together
+One difference between standard FRC programs and cyborg programs is that when using cyborg you are defining how your robot works, and not filling "periodic" functions with specifics about what it needs to do at any given instant. The philosophy is about defining the robot and then letting it do it's own thing. The last piece of writing your robot code is essentially "building" the robot in code.
+
+To do this you add the components defined above in the cyborgInit() function. A partial example is listed below.
+
+```java
+    @Override
+    public void cyborgInit() {
+
+        // data init
+        requestData = new RequestData();
+        controlData = new ControlData();
+
+        defineDevices();
+        defineMappers();
+        defineControllers();
+        defineBehaviors();
+    }
+
+    private void defineDevices() {
+        // Configure Hardware Adapter and Devices
+        hardwareAdapter = new CBHardwareAdapter(this);
+        //ha = hardwareAdapter;
+
+        pdb = hardwareAdapter.add(
+                new CBPDB()
+        );
+    ...
+
+    }
+
+    private void defineMappers() {
+        // setup teleop mappers
+        this.addTeleOpMapper(
+                new CBArcadeDriveMapper(this, requestData.drivetrain)
+                        .setAxes(driveFwdAxis, null, driveRotAxis)
+                        .setGyroLockButton(gyroLockButton)
+        );
+
+        // Here is a hack:
+        // create a second "drivetrain" to operate the intake
+        // because they work the same way...
+        this.addTeleOpMapper(
+                new CBArcadeDriveMapper(this, requestData.intake)
+                        .setAxes(operFwdAxis, null, operRotAxis)
+        );
+
+        this.addTeleOpMapper(
+                new OperatorMapper(this)
+        );
+
+    ...
+    }
+
+    private void defineControllers() {
+        // setup robot controllers
+        this.addRobotController(
+                new CBDifferentialDriveController(this, controlData.drivetrain)
+                        .addLeftDriveModule(
+                                new CBDriveModule(new CB2DVector(-1, 0), 0)                                        
+                                        .addSpeedControllerArray(
+                                                new CBSimpleSpeedControllerArray()
+                                                        .setDriveMode(CBEnums.CBDriveMode.Power)
+                                                        .addSpeedController(dtFrontLeftMotor)
+                                                        .addSpeedController(dtBackLeftMotor)
+                                                        .setEncoder(dtLeftEncoder)
+                                                        .setErrorCorrection(
+                                                                new CBPIDErrorCorrection()
+                                                                        .setConstants(new double[]{1.5, 0, 0.0015}
+                                                                        )
+                                                        )
+                                        )
+                        )
+                        .addRightDriveModule(
+                                new CBDriveModule(new CB2DVector(1, 0), 180)
+                                        .addSpeedControllerArray(
+                                                new CBSimpleSpeedControllerArray()
+                                                        .setDriveMode(CBEnums.CBDriveMode.Power)
+                                                        .addSpeedController(dtFrontRightMotor)
+                                                        .addSpeedController(dtBackRightMotor)
+                                                        .setEncoder(dtRightEncoder)
+                                                        .setErrorCorrection(
+                                                                new CBPIDErrorCorrection()
+                                                                        .setConstants(new double[]{1.5, 0, 0.0015}
+                                                                        )
+                                                        )
+                                        )
+                        )
+        );
+
+    ...
+
+        // main lift controller definition
+        this.addRobotController(
+                // hardware configurations are done here.
+                // there are other "soft" configurations done in the mapper
+                // that include margins (which trigger slow motion)
+                // and in this case a encoder based top limit
+                new CBLiftController(this, 
+                        controlData.mainLift, 
+                        new CBSimpleSpeedControllerArray()
+                                .addSpeedController(mainLiftMotorFront)
+                                .setDriveMode(CBEnums.CBDriveMode.Power)
+                        )
+                        // set a lower limit switch. this is a hard limit
+                        .setBottomLimit(mainLiftLimit)
+                        // set the encoder for the lift
+                        .setEncoder(mainLiftEncoder)
+        );
+
+    ...
+
+    }
+
+    private void defineBehaviors() {
+        // setup behaviors
+        this.addBehavior(
+                new CBStdDriveBehavior(this, 
+                        requestData.drivetrain, 
+                        controlData.drivetrain)
+        );
+        this.addBehavior(new MainLiftBehavior(this));
+        this.addBehavior(new IntakeLiftBehavior(this));
+
+        // while this looks like a drivetrain, its an intake.
+        this.addBehavior(
+                new CBStdDriveBehavior(this, 
+                        requestData.intake, 
+                        controlData.intake)
+        );
+
+        this.addBehavior(new OperatorBehavior(this));
+    }
+```   
+
 ### Summary
 That may sound like a lot to do and it's not nothing, but much of this is very straight forward so it should not take long or be too difficult. There are several factors that will make this very reasonable. First while there are several steps, each one is "bite-sized". Because there should be (especially as time moves on) many pre-canned routines that are either part of cyborg or other items written by you, so it should become quite easy to complete a robot. And best of all, once all of the basic stuff is functional, you should have time to do the really cool stuff that will really set your team apart. 
